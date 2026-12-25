@@ -12,6 +12,9 @@ add_library(mipe_warnings INTERFACE)
 target_compile_options(mipe_warnings INTERFACE
     -Wall -Wextra -Wshadow -Wdouble-promotion -Wpedantic -Wconversion)
 
+find_package(Eigen3 CONFIG REQUIRED)
+find_package(Ceres CONFIG REQUIRED)
+
 enable_testing()
 include(GoogleTest)
 find_package(GTest CONFIG REQUIRED)

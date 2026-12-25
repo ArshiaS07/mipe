@@ -15,7 +15,7 @@ git -C $VCPKG_ROOT pull
 cmake --workflow --preset release
 ```
 
-The first build also builds the libraries, so far only GoogleTest.
+The first build also builds the libraries: Ceres, Eigen and GoogleTest.
 
 ## Layout
 
