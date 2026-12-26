@@ -3,10 +3,33 @@
 Magneto-inertial pose estimation: finds where a small capsule is and how it is turned. The capsule holds a magnet and an
 IMU, and an array of magnetometers beside it reads the magnet's field.
 
-**Under construction.** So far there are the times and the geometry: rotations, poses, and values that are not known
-exactly.
+**Under construction.** So far there are the geometry (rotations, poses, and values that are not known exactly) and
+`mipe-sync`, which puts the measurements of all devices on one time.
 
-## Build
+## From the devices to one recording
+
+Each device has a decoder that writes a table: `magarray-decode`, `capsule-decode` and `ec-decode`. `mipe-sync` makes
+one file of the three:
+
+```
+mipe-sync --imu capsule.csv --magnetometers board.csv --robot robot.csv --path path.txt --output recording.h5
+```
+
+The devices have clocks of their own, and each is late in its own way. The clocks are found from the times of the
+messages, the delays from a swing: somewhere in the run one joint of the arm moves to and fro while the others rest. In
+[recording.h5](docs/recording.md) every value has the time at which it was true.
+
+A line `# section NAME` in the path begins a section, for example a swing or a loop. `recording.h5` tells when it was
+driven. A table can be followed by a file with what its decoder said on the screen, which becomes the attributes of the
+device: `--imu capsule.csv capsule.yaml`.
+
+`mipe-sync` is written in Python and needs [uv](https://docs.astral.sh/uv/), which also fetches the libraries:
+
+```
+uv run --project python mipe-sync --help
+```
+
+## Build the library
 
 Linux, CMake 3.25, Ninja, GCC 15 and [vcpkg](https://vcpkg.io), as of 24 December 2026 or later:
 
@@ -44,12 +67,16 @@ The library is in `mipe/`, with a folder for each topic. A part is `<part>.hpp`,
 ```
 mipe/geometry/     where, and how sure?
 mipe/time/         when?
+python/            mipe-sync
+docs/              the files that the programs share
+testdata/          an example of each
 ```
 
 ## Develop
 
 `pre-commit run --all-files` checks the formatting. The presets `host` and `host-clang` run the tests with GCC and Clang
-under AddressSanitizer and UBSan, and `tidy` runs clang-tidy 22.1.8 on every file. CI runs all of them.
+under AddressSanitizer and UBSan, and `tidy` runs clang-tidy 22.1.8 on every file. In `python/`, `uv run mypy` checks
+the types and `uv run pytest` runs the tests. CI runs all of them.
 
 ## License
 
