@@ -1,0 +1,33 @@
+[project]
+name = "mipe"
+version = "0.1.0"
+description = "The programs of mipe around its C++ library: from the tables of the devices to one recording"
+requires-python = ">=3.14"
+dependencies = ["h5py>=3.16", "numpy>=2.5", "pyyaml>=6.0", "scipy>=1.18"]
+
+[dependency-groups]
+dev = ["mypy>=2.4", "pytest>=9.2", "types-pyyaml>=6.0"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.mypy]
+strict = true
+packages = ["mipe"]
+
+[[tool.mypy.overrides]]
+module = ["h5py.*", "scipy.*"]  # without types of their own
+ignore_missing_imports = true
+
+[tool.pytest]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "N", "NPY", "PT", "RUF", "SIM", "UP", "W"]
