@@ -3,8 +3,24 @@
 Magneto-inertial pose estimation: finds where a small capsule is and how it is turned. The capsule holds a magnet and an
 IMU, and an array of magnetometers beside it reads the magnet's field.
 
-**Under construction.** So far there are the geometry (rotations, poses, and values that are not known exactly) and
-`mipe-sync`, which puts the measurements of all devices on one time.
+**Under construction.** So far there are the geometry (rotations, poses, and values that are not known exactly),
+`mipe-plan` and `mipe-run`, which draw the path of a run and drive it, and `mipe-sync`, which puts the measurements of
+all devices on one time.
+
+## From a short text to a motion
+
+A robot arm carries the capsule over the magnetometers. What it does is a list of motions:
+[`runs/calibration.yaml`](runs/calibration.yaml) shows every unknown of the sensors in one run of about ten minutes,
+[`runs/estimation.yaml`](runs/estimation.yaml) is what the estimator is judged by. A second text, `lab.yaml`, says where
+the path is and how large the tool with the capsule is. `mipe-run` draws the path from the two, and
+[ec-driver](https://github.com/ArshiaS07/ec-driver) checks and drives it:
+
+```
+mipe-run runs/estimation.yaml --lab lab.yaml
+```
+
+It asks before every motion. [docs/run.md](docs/run.md) describes both texts, what the arm does, and why the calibration
+moves as it does.
 
 ## From the devices to one recording
 
@@ -23,7 +39,8 @@ A line `# section NAME` in the path begins a section, for example a swing or a l
 driven. A table can be followed by a file with what its decoder said on the screen, which becomes the attributes of the
 device: `--imu capsule.csv capsule.yaml`.
 
-`mipe-sync` is written in Python and needs [uv](https://docs.astral.sh/uv/), which also fetches the libraries:
+The programs whose names begin with `mipe-` are written in Python and need [uv](https://docs.astral.sh/uv/), which also
+fetches the libraries:
 
 ```
 uv run --project python mipe-sync --help
@@ -67,7 +84,8 @@ The library is in `mipe/`, with a folder for each topic. A part is `<part>.hpp`,
 ```
 mipe/geometry/     where, and how sure?
 mipe/time/         when?
-python/            mipe-sync
+python/            mipe-plan, mipe-run and mipe-sync
+runs/              what the arm can do
 docs/              the files that the programs share
 testdata/          an example of each
 ```
