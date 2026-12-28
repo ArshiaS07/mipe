@@ -1,11 +1,12 @@
 [project]
 name = "mipe"
 version = "0.1.0"
-description = "The programs of mipe around its C++ library: from the tables of the devices to one recording"
+description = "The programs of mipe around its C++ library: the path of a run, and from the tables of the devices to one recording"
 requires-python = ">=3.14"
 dependencies = ["h5py>=3.16", "numpy>=2.5", "pyyaml>=6.0", "scipy>=1.18"]
 
 [project.scripts]
+mipe-plan = "mipe.plan:main"
 mipe-sync = "mipe.sync:main"
 
 [dependency-groups]

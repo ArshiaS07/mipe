@@ -1,0 +1,7 @@
+# One run that shows every unknown of the rig. docs/run.md says why it looks like this.
+sections:
+  - {shape: swing}                                                    # how late is each device?
+  - {shape: rest, seconds: 20}                                        # how much does each sensor scatter?
+  - {shape: weave, name: array, height: [0, 40], loops: [29, 27, 5]}  # close over all sensors: where is each?
+  - {shape: weave, name: check, height: [0, 120]}                     # not for the calibration: is it right here?
+  - {shape: tumble}                                                   # gravity from all sides: the axes of the IMU

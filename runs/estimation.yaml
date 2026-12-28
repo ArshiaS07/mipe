@@ -1,0 +1,9 @@
+# What the estimator is judged by. A pose is less certain further away, so near, middle and far have names of their own.
+sections:
+  - {shape: swing}
+  - {shape: rest, seconds: 10}
+  - {shape: weave, name: near, height: [0, 30]}
+  - {shape: weave, name: middle, height: [30, 80]}
+  - {shape: weave, name: far, height: [80, 140]}
+  - {shape: weave, name: fast, height: [30, 80], speed: 60, turning: 30}  # the way of middle
+  - {shape: rest, name: end, height: 140, seconds: 30}

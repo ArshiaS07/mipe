@@ -1,4 +1,4 @@
-"""The path that the arm was to drive, and when it did.
+"""The path that the arm is to drive, and when it did.
 
 A path is a text with a line for each waypoint of the flange: time [s], x y z [m], qx qy qz qw.
 Lines that begin with # are comments. Two of them mean something here:
@@ -7,6 +7,7 @@ Lines that begin with # are comments. Two of them mean something here:
     # section           from the next waypoint on none is
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -20,6 +21,7 @@ type Floats = NDArray[np.float64]
 SLACK = 1.0  # s, a recording may begin so much after the path, or end so much before it
 GRID = 0.1  # s, between the first guesses for the beginning
 GUESSED_WITH = 3000  # rows, enough for a guess
+WAYPOINT = "%.6f" + 7 * " %.7f"  # a microsecond, and a tenth of a micrometre
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,19 @@ def read_path(file: Path) -> Plan:
         if name
     ]
     return Plan(path[:, 0], path[:, 1:4], sections)
+
+
+def write_path(file: Path, pieces: Sequence[tuple[str, Floats]], made: str) -> None:
+    """A piece is a section, or without a name none. It begins with the last row of the one before.
+
+    A row has the eight numbers of a waypoint. `made` says by what, and from what.
+    """
+    with file.open("w") as lines:
+        lines.write(f"# {made}\n# time x y z qx qy qz qw\n")
+        for name, rows in pieces:
+            lines.write(f"# section {name}".rstrip() + "\n")
+            np.savetxt(lines, rows[:-1], fmt=WAYPOINT)
+        np.savetxt(lines, pieces[-1][1][-1:], fmt=WAYPOINT)
 
 
 def beside(plan: Plan, beginning: float, time: Floats, position: Floats) -> Floats:

@@ -1,0 +1,13 @@
+# Lengths in mm and angles in degrees, as on the pendant of the robot while its tool is the flange.
+origin: [-450, -100, 385]  # the flange where the path begins and ends. The tool never comes lower than here
+lowest: 385                # no path may have a lower origin, or a part that is lower
+turn: 90                   # rz of the flange, while the tool hangs straight down
+magnet: [40, 0, 300]       # as seen from the flange
+tool:                      # a box around it, as seen from the flange
+  from: [-20, -20, 0]
+  to: [45, 20, 300]
+robot:
+  address: 192.168.1.200
+  arm: arm.yaml            # written by ec-info --save, beside this file
+magnetometers: /dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0
+capsule: /dev/serial/by-id/usb-capsule_imu_318D35663435-if00
