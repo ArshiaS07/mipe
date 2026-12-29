@@ -1,0 +1,15 @@
+# What no recording can say, for mipe-calibrate. The names and units are those of system.yaml: docs/system.md.
+capsule:                          # the frame whose pose is estimated, on the flange. Here it is the flange itself
+  pose:
+    position: [0.0, 0.0, 0.0]
+    rotation: [0.0, 0.0, 0.0, 1.0]
+magnetometer:                     # LIS3MDL on the board of magarray
+  range: 340.0e-6                 # from there on a number has two meanings
+  random_walk: [0.0, 0.0, 0.0]    # 0: the offset is taken to stay. To measure it takes hours at rest
+gyroscope:                        # LSM6DSV16X in the capsule
+  range: 17.4533                  # 1000 degrees per second
+  random_walk: [0.0, 0.0, 0.0]
+accelerometer:
+  range: 78.4532                  # 8 g
+  random_walk: [0.0, 0.0, 0.0]
+earth_rate: [0.0, 0.0, 0.0]       # 7.292e-5 along the axis of the Earth, once somebody knows where north is

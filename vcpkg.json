@@ -5,6 +5,15 @@
   "dependencies": [
     "ceres",
     "eigen3",
-    "gtest"
+    "glaze",
+    "gtest",
+    {
+      "name": "hdf5",
+      "default-features": false,
+      "features": [
+        "cpp",
+        "zlib"
+      ]
+    }
   ]
 }
