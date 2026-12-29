@@ -21,3 +21,4 @@ find_package(GTest CONFIG REQUIRED)
 
 add_subdirectory(mipe)
 add_subdirectory(mipe-io)
+add_subdirectory(apps)
