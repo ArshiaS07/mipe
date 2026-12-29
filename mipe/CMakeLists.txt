@@ -1,9 +1,14 @@
 # The library, a folder for each topic. A part is <part>.hpp, <part>.cpp where it needs one, and <part>.test.cpp.
-add_library(mipe INTERFACE)
-target_include_directories(mipe INTERFACE ${PROJECT_SOURCE_DIR})
-target_link_libraries(mipe INTERFACE Eigen3::Eigen)
+add_library(mipe STATIC
+    calibration/magnetometer.cpp
+    calibration/solve.cpp)
+target_include_directories(mipe PUBLIC ${PROJECT_SOURCE_DIR})
+target_link_libraries(mipe PUBLIC Eigen3::Eigen PRIVATE Ceres::ceres mipe_warnings)
 
 add_executable(mipe_test
+    calibration/made_up_rig.cpp
+    calibration/magnetometer.test.cpp
+    calibration/solve.test.cpp
     geometry/derivative.test.cpp
     geometry/gaussian.test.cpp
     geometry/manifold.test.cpp
