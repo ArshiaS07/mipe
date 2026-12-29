@@ -4,6 +4,7 @@ target_include_directories(mipe INTERFACE ${PROJECT_SOURCE_DIR})
 target_link_libraries(mipe INTERFACE Eigen3::Eigen)
 
 add_executable(mipe_test
+    geometry/derivative.test.cpp
     geometry/gaussian.test.cpp
     geometry/manifold.test.cpp
     geometry/se3.test.cpp
