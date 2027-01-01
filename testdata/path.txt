@@ -1,0 +1,21 @@
+# An example of a path: docs/run.md. The arm rests, comes down to the magnetometers of system.yaml and
+# goes round over them while the tool leans. Whoever reads paths is tested with it, so it has a bit of everything.
+# time x y z qx qy qz qw
+
+# section rest
+0 -0.4484 -0.1575 0.457 0.7071068 0.7071068 0 0
+# section
+2 -0.4484000 -0.1575000 0.4570000 0.7071068 0.7071068 0.0000000 0.0000000
+	4.5 -0.4484 -0.1575 3.97e-1 0.7071068 0.7071068 0 0
+
+# section without a waypoint of its own
+# section Höhe 2
+4.75 -0.4484 -0.1575 0.397 0.7071068 0.7071068 0 0
+6 -0.3985822 -0.1916097 0.3712315 0.6372885 0.7594908 0.0999889 -0.0839006
+7.5 -0.5871884 -0.1163392 0.3841150 0.8121441 0.5686694 0.1069208 0.0748667
+9 -0.4557961 -0.1418503 0.3914880 0.5739641 0.8130777 -0.0962497 0.0143480
+10.5 -0.4484 -0.1575 0.397 0.7071068 0.7071068 0 0
+# section back
+12.123456 -0.4484 -0.1575 0.457 0.7071068 0.7071068 0 0
+13 -0.4484 -0.1575 0.457 0.7071068 0.7071068 0 0
+# section

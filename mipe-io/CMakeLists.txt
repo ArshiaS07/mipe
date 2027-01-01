@@ -4,11 +4,13 @@ find_package(hdf5 CONFIG REQUIRED)
 find_package(glaze CONFIG REQUIRED)
 
 add_library(mipe_io STATIC
+    path.cpp
     recording.cpp
     system.cpp)
 target_link_libraries(mipe_io PUBLIC mipe PRIVATE hdf5::hdf5_cpp-static glaze::glaze mipe_warnings)
 
 add_executable(mipe_io_test
+    path.test.cpp
     recording.test.cpp
     system.test.cpp)
 target_compile_definitions(mipe_io_test PRIVATE
