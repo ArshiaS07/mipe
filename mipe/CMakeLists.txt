@@ -28,6 +28,7 @@ add_executable(mipe_test
     models/magnetometer.test.cpp
     models/transducer.test.cpp
     samples/interpolate.test.cpp
+    simulation/curve.test.cpp
     time/time.test.cpp)
 target_link_libraries(mipe_test PRIVATE mipe_testing mipe_warnings Ceres::ceres GTest::gmock_main)
 gtest_discover_tests(mipe_test)
