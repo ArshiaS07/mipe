@@ -4,6 +4,7 @@
 #include <Eigen/Core>
 
 #include <concepts>
+#include <type_traits>
 #include <utility>
 
 namespace mipe {
@@ -19,5 +20,12 @@ template <class T>
 concept Manifold = std::copyable<T> && requires(const T& x, const Tangent<T>& step) {
     { x + step } -> std::convertible_to<T>;
 };
+
+/// What x.cast<T>() makes of a point, for example one of Jets. For a vector the cast itself is only
+/// an expression.
+template <Manifold X, class T>
+using Cast =
+    std::conditional_t<std::same_as<X, Tangent<X>>, Eigen::Vector<T, Tangent<X>::SizeAtCompileTime>,
+                       decltype(std::declval<const X&>().template cast<T>())>;
 
 }  // namespace mipe

@@ -17,6 +17,8 @@ static_assert(std::same_as<Tangent<SE3d>, Eigen::Vector<double, 6>>);
 static_assert(Manifold<Eigen::VectorXd>);
 static_assert(!Manifold<Eigen::Quaterniond>);
 static_assert(!Manifold<int*>);
+static_assert(std::same_as<Cast<Vector3d, float>, Eigen::Vector3f>);
+static_assert(std::same_as<Cast<SE3d, float>, SE3<float>>);
 
 template <class T>
 class ManifoldOf : public testing::Test {};
