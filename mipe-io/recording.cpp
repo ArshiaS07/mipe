@@ -1,5 +1,7 @@
 #include <mipe-io/recording.hpp>
 
+#include <mipe-io/file.hpp>
+
 #include <H5Cpp.h>
 
 #include <algorithm>
@@ -18,11 +20,14 @@
 namespace mipe {
 namespace {
 
-using Eigen::Quaterniond;
 using Eigen::Vector3d;
 
 constexpr std::string_view kSchema = "mipe/recording";
-constexpr int kVersion = 1;
+constexpr std::int64_t kVersion = 1;
+
+std::string text(const H5::Exception& error) {
+    return std::format("{}: {}", error.getFuncName(), error.getDetailMsg());
+}
 
 template <class Number>
 const H5::PredType& in_memory() {
@@ -62,10 +67,20 @@ std::vector<Element> read(const H5::H5File& file, const std::string& name) {
     return rows;
 }
 
+/// As h5py writes text: UTF-8, as long as it is. In memory it is a char*.
+H5::StrType text_type() {
+    H5::StrType type(H5::PredType::C_S1, H5T_VARIABLE);
+    type.setCset(H5T_CSET_UTF8);
+    return type;
+}
+
 std::vector<std::string> read_text(const H5::H5File& file, const std::string& name) {
     const H5::DataSet set = open(file, name);
-    const H5::StrType type = set.getStrType();
+    const H5::StrType type = text_type();
     std::vector<char*> rows(static_cast<std::size_t>(set.getSpace().getSimpleExtentNpoints()));
+    if (rows.empty()) {
+        return {};  // HDF5 refuses to give back what it never took
+    }
     void* const first = static_cast<void*>(rows.data());
     set.read(first, type);
     std::vector<std::string> text(rows.begin(), rows.end());
@@ -85,11 +100,11 @@ auto together(Columns... columns) {
 
 void check_version(const H5::H5File& file) {
     std::string schema;
-    int version = 0;
+    std::int64_t version = 0;
     if (file.attrExists("schema") && file.attrExists("version")) {
         const H5::Attribute name = file.openAttribute("schema");
         name.read(name.getStrType(), schema);
-        file.openAttribute("version").read(H5::PredType::NATIVE_INT, &version);
+        file.openAttribute("version").read(in_memory<std::int64_t>(), &version);
     }
     if (schema != kSchema || version != kVersion) {
         throw std::runtime_error(std::format("this is no {}, version {}", kSchema, kVersion));
@@ -114,12 +129,11 @@ Recording read(const H5::H5File& file) {
                   read<std::uint8_t>(file, "magnetometers/clipped"))) {
         recording.magnetometers.push_back({time, {sensor, field, clipped}});
     }
-    // Eigen keeps a quaternion as x, y, z, w too.
-    for (auto [time, position, rotation] :
+    for (auto [time, position, xyzw] :
          together(read<std::int64_t, Time>(file, "robot/time"),
                   read<double, Vector3d>(file, "robot/position"),
-                  read<double, Quaterniond>(file, "robot/rotation"))) {
-        recording.robot.push_back({time, {SO3d(rotation), position}});
+                  read<double, std::array<double, 4>>(file, "robot/rotation"))) {
+        recording.robot.push_back({time, {rotation(xyzw), position}});
     }
     for (auto [name, start, end] : together(read_text(file, "robot/sections/name"),
                                             read<std::int64_t, Time>(file, "robot/sections/start"),
@@ -132,22 +146,19 @@ Recording read(const H5::H5File& file) {
 }  // namespace
 
 Recording read_recording(const std::filesystem::path& path) {
-    const auto wrong = [&](std::string_view why) {
-        return std::runtime_error(std::format("{}: {}", path.string(), why));
-    };
     H5::Exception::dontPrint();
     H5::H5File file;
     try {
         file.openFile(path.string(), H5F_ACC_RDONLY);
     } catch (const H5::Exception&) {
-        throw wrong("it cannot be opened as HDF5");
+        throw wrong(path, "it cannot be opened as HDF5");
     }
     try {
         return read(file);
     } catch (const H5::Exception& error) {
-        throw wrong(std::format("{}: {}", error.getFuncName(), error.getDetailMsg()));
+        throw wrong(path, text(error));
     } catch (const std::runtime_error& error) {
-        throw wrong(error.what());
+        throw wrong(path, error.what());
     }
 }
 

@@ -1,9 +1,10 @@
 #include <mipe-io/system.hpp>
 
+#include <mipe-io/file.hpp>
+
 #include <glaze/yaml.hpp>
 
 #include <array>
-#include <cmath>
 #include <cstdint>
 #include <format>
 #include <fstream>
@@ -103,10 +104,6 @@ using Eigen::Vector3d;
 constexpr std::string_view kSchema = "mipe/system";
 constexpr int kVersion = 1;
 
-std::runtime_error wrong(const std::filesystem::path& file, std::string_view why) {
-    return std::runtime_error(std::format("{}: {}", file.string(), why));
-}
-
 template <class File>
 File parse(const std::filesystem::path& path) {
     std::ifstream stream(path);
@@ -130,11 +127,7 @@ Matrix3d matrix(const yaml::Rows& rows) {
 }
 
 SE3d pose(const yaml::Pose& pose) {
-    const Eigen::Quaterniond rotation(pose.rotation.data());  // x, y, z, w
-    if (std::abs(rotation.norm() - 1) > 1e-3) {
-        throw std::runtime_error("a rotation is no quaternion of length 1");
-    }
-    return {SO3d(rotation), vector(pose.position)};
+    return {rotation(pose.rotation), vector(pose.position)};
 }
 
 /// For the entries of the IMU, and for a magnetometer, which has the same ones beside its pose.

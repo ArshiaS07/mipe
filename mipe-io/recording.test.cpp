@@ -5,8 +5,10 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -60,10 +62,15 @@ TEST(Recording, HasWhatIsInTheFile) {
     EXPECT_EQ(recording.sections.back().end, kStart + 12ms + 3ns);
 }
 
+/// A file of this test alone.
+fs::path here() {
+    const auto* test = testing::UnitTest::GetInstance()->current_test_info();
+    return fs::path(testing::TempDir()) / (std::string(test->name()) + ".h5");
+}
+
 /// The example, changed, in a file of its own.
 fs::path changed(const std::function<void(H5::H5File&)>& change) {
-    const auto* test = testing::UnitTest::GetInstance()->current_test_info();
-    const fs::path path = fs::path(testing::TempDir()) / (std::string(test->name()) + ".h5");
+    const fs::path path = here();
     fs::remove(path);
     fs::copy_file(kExample, path);
     H5::H5File file(path.string(), H5F_ACC_RDWR);
@@ -125,6 +132,26 @@ TEST(Recording, IsRefusedIfARowHasTooManyNumbers) {
                                           H5::DataSpace(2, size.data()));
                    }),
                    "robot/position has 4 numbers in a row");
+}
+
+TEST(Recording, IsRefusedIfARotationIsNone) {
+    expect_refused(
+        changed([](H5::H5File& file) {
+            std::array<double, 8> none{};  // two rows
+            none.fill(std::numeric_limits<double>::quiet_NaN());
+            file.openDataSet("robot/rotation").write(none.data(), H5::PredType::NATIVE_DOUBLE);
+        }),
+        "a rotation is no quaternion of length 1");
+}
+
+TEST(Recording, IsRefusedIfANameIsANumber) {
+    expect_refused(changed([](H5::H5File& file) {
+                       file.unlink("robot/sections/name");
+                       const hsize_t rows = 2;
+                       file.createDataSet("robot/sections/name", H5::PredType::STD_I64LE,
+                                          H5::DataSpace(1, &rows));
+                   }),
+                   "H5Dread");
 }
 
 }  // namespace
