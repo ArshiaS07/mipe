@@ -2,6 +2,7 @@
 
 What the rig is: where every sensor and the magnet are, and what each sensor makes of the truth.
 [`mipe-calibrate`](calibration.md) writes it, and everything that needs a number of the rig reads it here.
+[`testdata/system.yaml`](../testdata/system.yaml) is a whole one, with five magnetometers.
 
 ```yaml
 schema: mipe/system

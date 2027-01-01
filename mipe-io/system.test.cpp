@@ -55,6 +55,19 @@ void expect_same(const Transducer& found, const Transducer& right) {
     EXPECT_NEAR(found.rate / right.rate, 1, 1e-6);
 }
 
+TEST(SystemFile, HasWhatIsInTheExample) {
+    const System system = read_system(fs::path(MIPE_TESTDATA) / "system.yaml");
+    ASSERT_EQ(system.magnetometers.size(), 5);
+    const auto& [id, pose, transducer] = system.magnetometers[2];
+    EXPECT_EQ(id, SensorId{12});
+    EXPECT_EQ(pose.translation, Vector3d(-0.4526164, -0.1145770, 0.05368552));
+    EXPECT_EQ(transducer.range, 340e-6);
+    EXPECT_EQ(transducer.rate, 39.39584);
+    EXPECT_EQ(system.magnet.position, Vector3d(0.04250112, -0.004060700, 0.2970233));
+    EXPECT_EQ(system.imu.gyroscope.offset, Vector3d(0.008561897, 0.004408719, 0.003917397));
+    EXPECT_EQ(system.imu.accelerometer.rate, 400.0177);
+}
+
 TEST(SystemFile, GivesBackWhatWasWritten) {
     const System right = made_up_system();
     const fs::path path = here("system.yaml");

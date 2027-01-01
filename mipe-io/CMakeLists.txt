@@ -12,6 +12,7 @@ target_link_libraries(mipe_io PUBLIC mipe PRIVATE hdf5::hdf5_cpp-static glaze::g
 add_executable(mipe_io_test
     path.test.cpp
     recording.test.cpp
+    round_trip.test.cpp
     system.test.cpp)
 target_compile_definitions(mipe_io_test PRIVATE
     MIPE_TESTDATA="${PROJECT_SOURCE_DIR}/testdata"
