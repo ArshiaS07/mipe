@@ -143,6 +143,88 @@ Recording read(const H5::H5File& file) {
     return recording;
 }
 
+void set_attribute(const H5::H5Object& object, const char* name, std::string_view text) {
+    const H5::StrType type = text_type();
+    object.createAttribute(name, type, H5::DataSpace()).write(type, std::string(text));
+}
+
+/// A data set with a row for each element, compressed. An Element is a row of numbers, as in read().
+template <class Element>
+void write(const H5::H5File& file, const std::string& name, const H5::DataType& type,
+           const std::vector<Element>& rows, std::string_view unit = "") {
+    constexpr hsize_t kRowsAtOnce = 4096;  // are compressed together
+    const std::array<hsize_t, 2> size{rows.size(), sizeof(Element) / type.getSize()};
+    // A chunk may be larger than the table only if the table can grow.
+    const std::array<hsize_t, 2> most{H5S_UNLIMITED, size[1]};
+    const std::array<hsize_t, 2> chunk{kRowsAtOnce, size[1]};
+    const int dimensions = size[1] == 1 ? 1 : 2;
+    H5::DSetCreatPropList compressed;
+    compressed.setChunk(dimensions, chunk.data());
+    compressed.setShuffle();
+    compressed.setDeflate(4);  // of 9, what h5py takes too
+    const H5::DataSet set = file.createDataSet(
+        name, type, H5::DataSpace(dimensions, size.data(), most.data()), compressed);
+    set.write(static_cast<const void*>(rows.data()), type);
+    if (!unit.empty()) {
+        set_attribute(set, "units", unit);
+    }
+}
+
+/// One thing of every row.
+template <class Row, class Member>
+auto column(const std::vector<Row>& rows, Member member) {
+    return rows | std::views::transform(member) | std::ranges::to<std::vector>();
+}
+
+void write(const H5::H5File& file, const Recording& recording, std::string_view made) {
+    const H5::DataType& whole = in_memory<std::int64_t>();
+    const H5::DataType& number = in_memory<double>();
+    const H5::DataType& byte = in_memory<std::uint8_t>();
+
+    set_attribute(file, "schema", kSchema);
+    file.createAttribute("version", whole, H5::DataSpace()).write(whole, &kVersion);
+    set_attribute(file, "made", made);
+
+    file.createGroup("imu");
+    const auto& imu = recording.imu;
+    write(file, "imu/time", whole, column(imu, &Stamped<ImuReading>::time), "ns");
+    write(file, "imu/duration", whole,
+          column(imu, [](const auto& row) { return row.value.motion.duration; }), "ns");
+    write(file, "imu/angle", number,
+          column(imu, [](const auto& row) { return row.value.motion.angle; }), "rad");
+    write(file, "imu/velocity", number,
+          column(imu, [](const auto& row) { return row.value.motion.velocity; }), "m/s");
+    write(file, "imu/clipped", byte,
+          column(imu, [](const auto& row) { return row.value.clipped; }));
+
+    file.createGroup("magnetometers");
+    const auto& fields = recording.magnetometers;
+    write(file, "magnetometers/time", whole, column(fields, &Stamped<MagnetometerReading>::time),
+          "ns");
+    write(file, "magnetometers/sensor", byte,
+          column(fields, [](const auto& row) { return row.value.sensor; }));
+    write(file, "magnetometers/field", number,
+          column(fields, [](const auto& row) { return row.value.field; }), "T");
+    write(file, "magnetometers/clipped", byte,
+          column(fields, [](const auto& row) { return row.value.clipped; }));
+
+    file.createGroup("robot");
+    const auto& robot = recording.robot;
+    write(file, "robot/time", whole, column(robot, &Stamped<SE3d>::time), "ns");
+    write(file, "robot/position", number,
+          column(robot, [](const auto& row) { return row.value.translation; }), "m");
+    // Eigen keeps a quaternion as x, y, z, w too.
+    write(file, "robot/rotation", number,
+          column(robot, [](const auto& row) { return row.value.rotation.quaternion(); }));
+
+    file.createGroup("robot/sections");
+    const auto& sections = recording.sections;
+    write(file, "robot/sections/name", text_type(),
+          column(sections, [](const Section& section) { return section.name.c_str(); }));
+    write(file, "robot/sections/start", whole, column(sections, &Section::start), "ns");
+    write(file, "robot/sections/end", whole, column(sections, &Section::end), "ns");
+}
+
 }  // namespace
 
 Recording read_recording(const std::filesystem::path& path) {
@@ -159,6 +241,18 @@ Recording read_recording(const std::filesystem::path& path) {
         throw wrong(path, text(error));
     } catch (const std::runtime_error& error) {
         throw wrong(path, error.what());
+    }
+}
+
+void write_recording(const std::filesystem::path& path, const Recording& recording,
+                     std::string_view made) {
+    H5::Exception::dontPrint();
+    try {
+        H5::H5File file(path.string(), H5F_ACC_TRUNC);
+        write(file, recording, made);
+        file.close();  // the last rows go to the disk here, and an error would not leave a destructor
+    } catch (const H5::Exception& error) {
+        throw wrong(path, "it cannot be written, " + text(error));
     }
 }
 

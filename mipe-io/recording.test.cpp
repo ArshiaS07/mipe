@@ -7,10 +7,16 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <format>
+#include <fstream>
 #include <functional>
 #include <limits>
+#include <map>
+#include <ranges>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace mipe {
 namespace {
@@ -152,6 +158,106 @@ TEST(Recording, IsRefusedIfANameIsANumber) {
                                           H5::DataSpace(1, &rows));
                    }),
                    "H5Dread");
+}
+
+TEST(Recording, IsReadAsItWasWritten) {
+    const Recording expected = read_recording(kExample);
+    const fs::path path = here();
+    std::ofstream(path) << "a file that was there before";
+    write_recording(path, expected, "by a test");
+    const Recording found = read_recording(path);
+
+    ASSERT_EQ(found.imu.size(), expected.imu.size());
+    for (const auto& [one, other] : std::views::zip(found.imu, expected.imu)) {
+        EXPECT_EQ(one.time, other.time);
+        EXPECT_EQ(one.value.motion.duration, other.value.motion.duration);
+        EXPECT_EQ(one.value.motion.angle, other.value.motion.angle);
+        EXPECT_EQ(one.value.motion.velocity, other.value.motion.velocity);
+        EXPECT_EQ(one.value.clipped, other.value.clipped);
+    }
+    ASSERT_EQ(found.magnetometers.size(), expected.magnetometers.size());
+    for (const auto& [one, other] : std::views::zip(found.magnetometers, expected.magnetometers)) {
+        EXPECT_EQ(one.time, other.time);
+        EXPECT_EQ(one.value.sensor, other.value.sensor);
+        EXPECT_EQ(one.value.field, other.value.field);
+        EXPECT_EQ(one.value.clipped, other.value.clipped);
+    }
+    ASSERT_EQ(found.robot.size(), expected.robot.size());
+    for (const auto& [one, other] : std::views::zip(found.robot, expected.robot)) {
+        EXPECT_EQ(one.time, other.time);
+        EXPECT_LT((one.value - other.value).norm(), 1e-15);
+    }
+    ASSERT_EQ(found.sections.size(), expected.sections.size());
+    for (const auto& [one, other] : std::views::zip(found.sections, expected.sections)) {
+        EXPECT_EQ(one.name, other.name);
+        EXPECT_EQ(one.start, other.start);
+        EXPECT_EQ(one.end, other.end);
+    }
+}
+
+std::string type_of(const H5::AbstractDs& thing) {
+    const H5T_class_t type = thing.getTypeClass();
+    const int characters = type == H5T_STRING ? thing.getStrType().getCset() : 0;
+    return std::format("type {}, {} bytes, characters {}", static_cast<int>(type),
+                       thing.getDataType().getSize(), characters);
+}
+
+std::string text(const H5::Attribute& attribute) {
+    std::string value;
+    attribute.read(attribute.getStrType(), value);
+    return value;
+}
+
+/// What is in a group and in those within it: the type, the size and the unit of each data set.
+void outline(const H5::Group& group, const std::string& within,
+             std::map<std::string, std::string>& found) {
+    for (hsize_t i = 0; i < group.getNumObjs(); ++i) {
+        const std::string name = within + group.getObjnameByIdx(i);
+        if (group.childObjType(name) == H5O_TYPE_GROUP) {
+            found[name] = "group";
+            outline(group.openGroup(name), name + "/", found);
+            continue;
+        }
+        const H5::DataSet set = group.openDataSet(name);
+        std::array<hsize_t, 2> size{0, 0};
+        set.getSpace().getSimpleExtentDims(size.data());
+        found[name] = std::format("{}, {} x {}, {}", type_of(set), size[0], size[1],
+                                  set.attrExists("units") ? text(set.openAttribute("units")) : "");
+    }
+}
+
+std::map<std::string, std::string> outline(const fs::path& path) {
+    const H5::H5File file(path.string(), H5F_ACC_RDONLY);
+    std::map<std::string, std::string> found;
+    for (const char* name : {"schema", "version", "made"}) {
+        found[name] = type_of(file.openAttribute(name));
+    }
+    outline(file, "/", found);
+    return found;
+}
+
+TEST(Recording, IsWrittenLikeTheExample) {
+    // Which the writer in Python makes, as python/tests/test_recording.py sees to.
+    write_recording(here(), read_recording(kExample), "by a test");
+    EXPECT_EQ(outline(here()), outline(kExample));
+    EXPECT_EQ(text(H5::H5File(here().string(), H5F_ACC_RDONLY).openAttribute("made")), "by a test");
+}
+
+TEST(Recording, CanLackWhatWasNotMeasured) {
+    Recording recording = read_recording(kExample);
+    recording.magnetometers.clear();
+    recording.sections.clear();
+    write_recording(here(), recording, "by a test");
+    const Recording found = read_recording(here());
+    EXPECT_EQ(found.imu.size(), 3);
+    EXPECT_TRUE(found.magnetometers.empty());
+    EXPECT_TRUE(found.sections.empty());
+}
+
+TEST(Recording, SaysWhereItCannotBeWritten) {
+    EXPECT_THAT(
+        [] { write_recording("nowhere/recording.h5", {}, "by a test"); },
+        ThrowsMessage<std::runtime_error>(HasSubstr("nowhere/recording.h5: it cannot be written")));
 }
 
 }  // namespace
