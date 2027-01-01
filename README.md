@@ -4,8 +4,8 @@ Magneto-inertial pose estimation: finds where a small capsule is and how it is t
 IMU, and an array of magnetometers beside it reads the magnet's field.
 
 **Under construction.** So far there are `mipe-plan` and `mipe-run`, which draw the path of a run and drive it,
-`mipe-sync`, which puts the measurements of all devices on one time, and `mipe-calibrate`, which finds out where every
-sensor is and what it makes of the truth.
+`mipe-sync`, which puts the measurements of all devices on one time, `mipe-calibrate`, which finds out where every
+sensor is and what it makes of the truth, and `mipe-simulate`, which makes the recording of a run that never took place.
 
 ## From a short text to a motion
 
@@ -57,7 +57,17 @@ the place and strength of the magnet. All it has to be told is the rough place o
 [docs/calibration.md](docs/calibration.md) says how it does that and how good the answer is, and
 [docs/system.md](docs/system.md) describes the file.
 
-## Build the library and mipe-calibrate
+## From a path to a recording, without the rig
+
+```
+mipe-simulate path.txt --system system.yaml --output simulated.h5
+```
+
+makes the recording that the rig in `system.yaml` would have made on this path, with the rate, the noise and the offset
+of each sensor. So a path or a rig can be tried before it exists, and a program on a run of which the truth is known.
+[docs/simulation.md](docs/simulation.md) says how, and what it leaves out.
+
+## Build the library and the programs in C++
 
 Linux, CMake 3.25, Ninja, GCC 15 and [vcpkg](https://vcpkg.io), as of 24 December 2026 or later:
 
@@ -67,8 +77,8 @@ git -C $VCPKG_ROOT pull
 cmake --workflow --preset release
 ```
 
-The first build also builds the libraries: Ceres, CLI11, Eigen, Glaze, GoogleTest and HDF5. `mipe-calibrate` is then in
-`build/release/apps`.
+The first build also builds the libraries: Ceres, CLI11, Eigen, Glaze, GoogleTest and HDF5. `mipe-calibrate` and
+`mipe-simulate` are then in `build/release/apps`.
 
 ## Poses
 
@@ -119,11 +129,13 @@ mipe/time/         when?
 mipe/samples/      what a run measured
 mipe/models/       what a sensor says, how a motion moves the capsule, and all that is known of a rig
 mipe/calibration/  the rig from a recording
+mipe/simulation/   a recording from a path and a rig
+mipe/testing/      a made-up rig, for the tests
 mipe-io/           the files, for programs in C++
-apps/              mipe-calibrate
+apps/              mipe-calibrate and mipe-simulate
 python/            mipe-plan, mipe-run and mipe-sync
 runs/              what the arm can do, and what no recording can say
-docs/              the files that the programs share, and the calibration
+docs/              the files that the programs share, the calibration and the simulation
 testdata/          an example of each
 ```
 

@@ -37,7 +37,8 @@ only draws the path and prints how much room the magnet needs. It knows `--speed
 the arm can follow the path. `path.txt` has the pose of the flange every 0.02 s (at 100 %), in the
 [format of ec-driver](https://github.com/ArshiaS07/ec-driver/blob/main/docs/path-file.md). A line `# section NAME`
 begins a section at the next pose, and the next such line ends it, also `# section` without a name. So `mipe-sync` can
-tell when the arm drove it. [`testdata/path.txt`](../testdata/path.txt) is an example.
+tell when the arm drove it. [`testdata/path.txt`](../testdata/path.txt) is an example, and
+[`mipe-simulate`](simulation.md) makes a recording of a path without the robot.
 
 ## lab.yaml
 

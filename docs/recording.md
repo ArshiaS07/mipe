@@ -58,7 +58,8 @@ with a unit has it in its attribute `units`.
 | each device | `gaps`, `missing [s]` | how often it was silent, and for how long together. For the IMU every motion counts, for the others a silence of more than 0.1 s |
 | | anything else | what its decoder said about the table: `started`, `rows`, ranges, what was lost |
 
-Only `schema` and `version` are for programs. The others are for people.
+Only `schema` and `version` are for programs. The others are for people. What [`mipe-simulate`](simulation.md) makes has
+those of the file, and none of a device.
 
 ## Example
 

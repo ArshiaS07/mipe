@@ -1,6 +1,8 @@
 // mipe-calibrate: finds out what the rig is, from a run in which a robot moved the magnet around
 // it.
 
+#include "program.hpp"
+
 #include <mipe-io/recording.hpp>
 #include <mipe-io/system.hpp>
 #include <mipe/calibration/calibrate.hpp>
@@ -10,7 +12,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <exception>
 #include <filesystem>
 #include <format>
 #include <iostream>
@@ -109,12 +110,9 @@ void work(const Options& options) {
     std::erase_if(recording.magnetometers, [&](const Stamped<MagnetometerReading>& row) {
         return std::ranges::contains(options.without, std::to_underlying(row.value.sensor));
     });
-    std::println(
-        std::cout, "recording       {} readings of the magnetometers and {} of the IMU, in{}",
-        recording.magnetometers.size(), recording.imu.size(),
-        recording.sections |
-            std::views::transform([](const Section& section) { return " " + section.name; }) |
-            std::views::join | std::ranges::to<std::string>());
+    std::println(std::cout,
+                 "recording       {} readings of the magnetometers and {} of the IMU, in{}",
+                 recording.magnetometers.size(), recording.imu.size(), names(recording.sections));
     std::cout.flush();  // the fits take some seconds
     const Calibration found =
         calibrate(recording, known, Vector3d(options.magnet.data()), options.unseen);
@@ -162,16 +160,5 @@ int main(int argc, char** argv) {
         ->type_name("SECTION");
     app.add_option("--without", options.without, "magnetometers that do not work")->type_name("ID");
     app.set_version_flag("--version", MIPE_VERSION);
-    try {
-        app.parse(argc, argv);
-    } catch (const CLI::ParseError& error) {
-        return app.exit(error) == 0 ? 0 : 2;  // --help and --version are no mistakes
-    }
-    try {
-        work(options);
-        return 0;
-    } catch (const std::exception& error) {
-        std::cerr << app.get_name() << ": " << error.what() << '\n';
-        return 1;
-    }
+    return run_program(app, argc, argv, [&] { work(options); });
 }
