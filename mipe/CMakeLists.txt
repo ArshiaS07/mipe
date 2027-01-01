@@ -4,7 +4,8 @@ add_library(mipe STATIC
     calibration/imu.cpp
     calibration/magnetometer.cpp
     calibration/noise.cpp
-    calibration/solve.cpp)
+    calibration/solve.cpp
+    simulation/simulate.cpp)
 target_include_directories(mipe PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(mipe PUBLIC Eigen3::Eigen PRIVATE Ceres::ceres mipe_warnings)
 
@@ -29,6 +30,7 @@ add_executable(mipe_test
     models/transducer.test.cpp
     samples/interpolate.test.cpp
     simulation/curve.test.cpp
+    simulation/simulate.test.cpp
     time/time.test.cpp)
 target_link_libraries(mipe_test PRIVATE mipe_testing mipe_warnings Ceres::ceres GTest::gmock_main)
 gtest_discover_tests(mipe_test)
