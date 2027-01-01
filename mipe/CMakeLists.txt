@@ -8,10 +8,13 @@ add_library(mipe STATIC
 target_include_directories(mipe PUBLIC ${PROJECT_SOURCE_DIR})
 target_link_libraries(mipe PUBLIC Eigen3::Eigen PRIVATE Ceres::ceres mipe_warnings)
 
+# What the tests of several folders share, those of mipe-io too.
+add_library(mipe_testing STATIC testing/made_up_rig.cpp)
+target_link_libraries(mipe_testing PUBLIC mipe PRIVATE mipe_warnings)
+
 add_executable(mipe_test
     calibration/calibrate.test.cpp
     calibration/imu.test.cpp
-    calibration/made_up_rig.cpp
     calibration/magnetometer.test.cpp
     calibration/noise.test.cpp
     calibration/solve.test.cpp
@@ -26,5 +29,5 @@ add_executable(mipe_test
     models/transducer.test.cpp
     samples/interpolate.test.cpp
     time/time.test.cpp)
-target_link_libraries(mipe_test PRIVATE mipe mipe_warnings Ceres::ceres GTest::gmock_main)
+target_link_libraries(mipe_test PRIVATE mipe_testing mipe_warnings Ceres::ceres GTest::gmock_main)
 gtest_discover_tests(mipe_test)

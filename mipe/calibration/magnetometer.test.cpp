@@ -1,7 +1,7 @@
 #include <mipe/calibration/magnetometer.hpp>
 
-#include <mipe/calibration/made_up_rig.hpp>
 #include <mipe/models/transducer.hpp>
+#include <mipe/testing/made_up_rig.hpp>
 
 #include <gtest/gtest.h>
 

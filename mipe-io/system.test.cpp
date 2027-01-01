@@ -1,6 +1,6 @@
 #include <mipe-io/system.hpp>
 
-#include <mipe/calibration/made_up_rig.hpp>
+#include <mipe/testing/made_up_rig.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>

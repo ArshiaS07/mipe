@@ -1,4 +1,4 @@
-#include <mipe/calibration/made_up_rig.hpp>
+#include <mipe/testing/made_up_rig.hpp>
 
 #include <Eigen/Geometry>
 

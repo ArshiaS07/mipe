@@ -1,7 +1,7 @@
 #include <mipe/calibration/imu.hpp>
 
-#include <mipe/calibration/made_up_rig.hpp>
 #include <mipe/geometry/manifold.hpp>
+#include <mipe/testing/made_up_rig.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
