@@ -144,9 +144,28 @@ TEST(Calibrate, LeavesOutReadingsBeyondTheRange) {
 
 TEST(Calibrate, FindsTheRateAlthoughReadingsAreEarlyOrMissing) {
     Recording run = made_up_run(made_up_system());
-    run.magnetometers[6].time -= 50ms;  // at rest, where the field stays as it is
+    run.magnetometers[6].time -= 200ms;  // at rest, where the field stays as it is
     run.magnetometers.erase(run.magnetometers.begin() + 13);
     expect_made_up_system(calibrate(run).system);
+}
+
+TEST(Calibrate, FindsTheRateAlthoughReadingsWaitForAScan) {
+    // Three readings in 2.8 s, seen by scans every 0.4 s: after 0.8 s, 0.8 s and 1.2 s, in turn.
+    // None is missing.
+    Recording run = made_up_run(made_up_system());
+    const auto scans = std::views::chunk(run.magnetometers, 3) | std::views::enumerate;
+    run.magnetometers = scans | std::views::filter([](const auto& scan) {
+                            const auto place = std::get<0>(scan) % 7;
+                            return place == 0 || place == 2 || place == 4;
+                        }) |
+                        std::views::values | std::views::join | std::ranges::to<std::vector>();
+    const auto& rows = run.magnetometers;
+    const double intervals = static_cast<double>(rows.size()) / 3 - 1;
+    const double expected = intervals / Seconds(rows.back().time - rows.front().time).count();
+    EXPECT_NEAR(expected, 3 / 2.8, 0.01);
+    for (const Magnetometer& sensor : calibrate(run).system.magnetometers) {
+        EXPECT_NEAR(sensor.transducer.rate, expected, 1e-9);
+    }
 }
 
 TEST(Calibrate, UsesTheUnseenSectionsForTheCheckAlone) {

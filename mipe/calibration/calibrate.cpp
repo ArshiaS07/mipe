@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <ranges>
@@ -25,6 +26,7 @@ using Eigen::Vector3d;
 
 constexpr double kNear = 100e-6;            // T, the check is strictest for fields above this
 constexpr std::size_t kFewestReadings = 7;  // of a magnetometer: 3 numbers each, for 20 unknowns
+constexpr double kMissing = 1.75;           // see rate()
 
 /// Everything that one magnetometer measured.
 struct Sensor {
@@ -64,15 +66,19 @@ std::map<SensorId, Sensor> by_sensor(const Recording& recording, std::span<const
     return sensors;
 }
 
-/// How often a sensor is read, in Hz. A few long intervals, where readings are missing, do not
-/// matter.
+/// How often a sensor has a new reading, in Hz: the mean, without the intervals in which one is
+/// missing. A real interval can be 1.5 times the middle one, as a board reads its sensors in scans.
+/// With a reading missing it is 2 times.
 double rate(std::vector<Duration> intervals) {
     if (intervals.empty()) {
         throw std::runtime_error("a sensor was read only once");
     }
     const auto middle = intervals.begin() + std::ssize(intervals) / 2;
     std::ranges::nth_element(intervals, middle);
-    return 1 / Seconds(*middle).count();
+    const Seconds missing = kMissing * Seconds(*middle);
+    std::erase_if(intervals, [&](Duration interval) { return interval > missing; });
+    const Seconds all = std::ranges::fold_left(intervals, Duration::zero(), std::plus{});
+    return static_cast<double>(intervals.size()) / all.count();
 }
 
 /// gain = response * turn, with a symmetric response and a turn into the axes of the sensor.

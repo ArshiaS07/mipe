@@ -25,7 +25,7 @@ magnetometers:                    # a list
         - [0.000000, 0.000000, 8.476071e-14]
       random_walk: [0.000000, 0.000000, 0.000000]
     range: 0.0003400000
-    rate: 40.00007
+    rate: 40.61519
 
 capsule:                          # the frame whose pose is estimated
   pose: {position: [...], rotation: [...]}      # on the flange of the robot
@@ -52,7 +52,7 @@ earth_rate: [...]                 # how the Earth turns the robot's base
 | `offset`, `range` | U | T, rad/s or m/s². A reading beyond the range does not count |
 | `covariance` | U² | of one reading, new every time |
 | `random_walk` | U²/s | the variance that the offset gains in a second. 0 means that it stays |
-| `rate` | Hz | how often the sensor is read |
+| `rate` | Hz | how often the sensor has a new reading. Each magnetometer has a rate of its own, the gyroscope and the accelerometer have the same |
 | `gravity` | m/s² | it points down |
 | `earth_rate` | rad/s | |
 
